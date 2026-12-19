@@ -9,12 +9,12 @@
 </head>
 <body>
   <div id="container"></div>
-  <script src="https://cloudflare.com"></script>
+  <script src="https://jsdelivr.net"></script>
   <script>
-    require.config({ paths: { vs: 'https://cloudflare.com' } });
+    require.config({ paths: { vs: 'https://jsdelivr.net' } });
     require(['vs/editor/editor.main'], function () {
       monaco.editor.create(document.getElementById('container'), {
-        value: '// Kendi Cloudflare VS Code editörün hazır!\nconsole.log("Merhaba Dünya!");\n',
+        value: '// Kendi Cloudflare VS Code editörün artık çalışıyor!\nconsole.log("Merhaba Dünya!");\n',
         language: 'javascript',
         theme: 'vs-dark',
         automaticLayout: true
