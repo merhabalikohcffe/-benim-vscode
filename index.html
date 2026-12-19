@@ -2,23 +2,282 @@
 <html lang="tr">
 <head>
   <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Benim VS Code</title>
   <style>
-    html, body, #container { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #1e1e1e; }
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html,
+    body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #1e1e1e;
+      color: #cccccc;
+      font-family: system-ui, sans-serif;
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .toolbar {
+      z-index: 1;
+      display: flex;
+      min-height: 48px;
+      align-items: center;
+      gap: 10px;
+      padding: 0 14px;
+      border-bottom: 1px solid #333333;
+      background: #252526;
+    }
+
+    .brand {
+      margin-right: auto;
+      color: #ffffff;
+      font-size: 14px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .toolbar select,
+    .toolbar button {
+      height: 30px;
+      border: 1px solid #454545;
+      border-radius: 4px;
+      background: #333333;
+      color: #eeeeee;
+      font: inherit;
+      font-size: 12px;
+    }
+
+    .toolbar select {
+      min-width: 116px;
+      padding: 0 8px;
+    }
+
+    .toolbar button {
+      padding: 0 12px;
+      cursor: pointer;
+    }
+
+    .toolbar button:hover {
+      background: #454545;
+    }
+
+    .toolbar button.run {
+      border-color: #16825d;
+      background: #16825d;
+      color: #ffffff;
+    }
+
+    .toolbar button.run:hover {
+      background: #1a9b70;
+    }
+
+    .workspace {
+      display: grid;
+      min-height: 0;
+      flex: 1;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    }
+
+    .panel {
+      display: flex;
+      min-width: 0;
+      min-height: 0;
+      flex-direction: column;
+    }
+
+    .panel + .panel {
+      border-left: 1px solid #333333;
+    }
+
+    .panel-title {
+      display: flex;
+      height: 34px;
+      flex: 0 0 34px;
+      align-items: center;
+      padding: 0 12px;
+      border-bottom: 1px solid #333333;
+      background: #1e1e1e;
+      color: #aaaaaa;
+      font-size: 11px;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    #editor {
+      width: 100%;
+      min-height: 0;
+      flex: 1;
+    }
+
+    #preview {
+      width: 100%;
+      min-height: 0;
+      flex: 1;
+      border: 0;
+      background: #ffffff;
+    }
+
+    @media (max-width: 700px) {
+      .toolbar {
+        gap: 6px;
+        padding: 0 8px;
+      }
+
+      .brand {
+        font-size: 12px;
+      }
+
+      .toolbar select {
+        min-width: 90px;
+      }
+
+      .toolbar button {
+        padding: 0 8px;
+      }
+
+      .workspace {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
+      }
+
+      .panel + .panel {
+        border-top: 1px solid #333333;
+        border-left: 0;
+      }
+    }
   </style>
 </head>
 <body>
-  <div id="container"></div>
-  <script src="https://cloudflare.com"></script>
+  <header class="toolbar">
+    <div class="brand">Benim VS Code</div>
+    <label for="language" hidden>Programlama dili</label>
+    <select id="language" aria-label="Programlama dili">
+      <option value="javascript">JavaScript</option>
+      <option value="python">Python</option>
+      <option value="html">HTML</option>
+      <option value="css">CSS</option>
+      <option value="cpp">C++</option>
+      <option value="json">JSON</option>
+    </select>
+    <button id="download" type="button">Dosyayı İndir</button>
+    <button id="run" class="run" type="button">Çalıştır</button>
+  </header>
+
+  <main class="workspace">
+    <section class="panel" aria-label="Kod düzenleyici">
+      <div class="panel-title">Düzenleyici</div>
+      <div id="editor"></div>
+    </section>
+    <section class="panel" aria-label="Çalıştırma çıktısı">
+      <div class="panel-title">Çıktı / Önizleme</div>
+      <iframe id="preview" title="Kod çıktısı" sandbox="allow-scripts"></iframe>
+    </section>
+  </main>
+
   <script>
-    require.config({ paths: { vs: 'https://cloudflare.com' } });
+    const monacoBase = 'https://cdn.jsdelivr.net/npm/monaco-editor@0.52.2/min/';
+    window.MonacoEnvironment = {
+      getWorkerUrl: function () {
+        const workerSource = `self.MonacoEnvironment = { baseUrl: '${monacoBase}' }; importScripts('${monacoBase}vs/base/worker/workerMain.js');`;
+        return `data:text/javascript;charset=utf-8,${encodeURIComponent(workerSource)}`;
+      }
+    };
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/monaco-editor@0.52.2/min/vs/loader.js"></script>
+  <script>
+    const languageSelect = document.getElementById('language');
+    const preview = document.getElementById('preview');
+    const defaultCode = '// Kodunu buraya yaz ve Çalıştır düğmesine bas.\nconsole.log("Merhaba Dünya!");\n';
+    const extensions = {
+      javascript: 'js',
+      python: 'py',
+      html: 'html',
+      css: 'css',
+      cpp: 'cpp',
+      json: 'json'
+    };
+    let editor;
+
+    require.config({ paths: { vs: `${monacoBase}vs` } });
     require(['vs/editor/editor.main'], function () {
-      monaco.editor.create(document.getElementById('container'), {
-        value: '// Kendi Cloudflare VS Code editörün hazır!\nconsole.log("Merhaba Dünya!");\n',
-        language: 'javascript',
+      editor = monaco.editor.create(document.getElementById('editor'), {
+        value: defaultCode,
+        language: languageSelect.value,
         theme: 'vs-dark',
-        automaticLayout: true
+        automaticLayout: true,
+        minimap: { enabled: false },
+        fontSize: 14,
+        scrollBeyondLastLine: false
       });
+    });
+
+    languageSelect.addEventListener('change', function () {
+      if (editor) {
+        monaco.editor.setModelLanguage(editor.getModel(), languageSelect.value);
+      }
+    });
+
+    document.getElementById('download').addEventListener('click', function () {
+      if (!editor) return;
+      const blob = new Blob([editor.getValue()], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `kodum.${extensions[languageSelect.value]}`;
+      link.click();
+      URL.revokeObjectURL(url);
+    });
+
+    document.getElementById('run').addEventListener('click', function () {
+      if (!editor) return;
+      const code = editor.getValue();
+
+      if (languageSelect.value === 'html') {
+        preview.srcdoc = code;
+        return;
+      }
+
+      if (languageSelect.value !== 'javascript') {
+        preview.srcdoc = '<!DOCTYPE html><html><body style="font:14px system-ui;padding:16px;color:#333">Tarayıcıda çalıştırma şu anda yalnızca HTML ve JavaScript için destekleniyor.</body></html>';
+        return;
+      }
+
+      const safeCode = JSON.stringify(code).replace(/</g, '\\u003c');
+      preview.srcdoc = `<!DOCTYPE html>
+<html><body style="font:13px monospace;padding:12px;color:#222;white-space:pre-wrap">
+<div id="output"></div>
+<script>
+  const output = document.getElementById('output');
+  const write = (...values) => {
+    const line = values.map(value => {
+      if (typeof value === 'string') return value;
+      try { return JSON.stringify(value) ?? String(value); } catch { return String(value); }
+    }).join(' ');
+    output.textContent += line + '\\n';
+  };
+  const safeConsole = { log: write, info: write, warn: write, error: write };
+  window.onerror = (message, source, line) => write('Hata: ' + message + ' (satır ' + line + ')');
+  window.onunhandledrejection = event => write('Hata: ' + event.reason);
+  try {
+    new Function('console', ${safeCode})(safeConsole);
+  } catch (error) {
+    write('Hata: ' + error.message);
+  }
+<\/script>
+</body></html>`;
+    });
+
+    window.addEventListener('resize', function () {
+      editor?.layout();
     });
   </script>
 </body>
